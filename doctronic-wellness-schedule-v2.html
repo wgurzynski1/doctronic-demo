@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doctronic - Proactive Wellness Schedule</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f0;
+      min-height: 100vh;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .fade-in-up { animation: fadeInUp 0.5s ease-out forwards; }
+    .slide-in { animation: slideIn 0.4s ease-out forwards; }
+
+    .timeline-track {
+      background: linear-gradient(90deg, #0961e4 0%, #0961e4 8.33%, #e5e7eb 8.33%, #e5e7eb 100%);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const BRAND_BLUE = '#0961e4';
+
+    const patient = {
+      name: "Alex Morgan",
+      age: 47,
+      conditions: ["Type 2 Diabetes", "Hypertension", "NAFLD"],
+    };
+
+    const TODAY = new Date("2025-01-22");
+
+    const wellnessServices = [
+      {
+        id: "annual-physical",
+        name: "Annual Wellness Visit",
+        icon: "🩺",
+        category: "Core Care",
+        interval: "Every 12 months",
+        intervalMonths: 12,
+        lastCompleted: "2024-01-20",
+        description: "Comprehensive health assessment, vitals check, and care plan review",
+        personalized: "Your diabetes and blood pressure will be monitored",
+        duration: "45-60 min",
+        source: "Standard of Care",
+      },
+      {
+        id: "blood-pressure",
+        name: "Blood Pressure Check",
+        icon: "❤️",
+        category: "Heart Health",
+        interval: "Every 3 months",
+        intervalMonths: 3,
+        lastCompleted: "2024-10-15",
+        description: "Monitor blood pressure to prevent heart disease and stroke",
+        personalized: "More frequent due to your hypertension diagnosis",
+        duration: "5 min",
+        source: "USPSTF Grade A",
+      },
+      {
+        id: "a1c",
+        name: "Hemoglobin A1C Test",
+        icon: "🩸",
+        category: "Metabolic Health",
+        interval: "Every 3 months",
+        intervalMonths: 3,
+        lastCompleted: "2024-10-15",
+        description: "Measures average blood sugar over 3 months",
+        personalized: "Critical for managing your Type 2 Diabetes",
+        duration: "15 min",
+        source: "ADA Guidelines",
+      },
+      {
+        id: "lipid-panel",
+        name: "Cholesterol & Lipid Panel",
+        icon: "📊",
+        category: "Heart Health",
+        interval: "Every 12 months",
+        intervalMonths: 12,
+        lastCompleted: "2024-01-10",
+        description: "Check cholesterol levels to assess heart disease risk",
+        personalized: "Monitored closely due to diabetes",
+        duration: "15 min",
+        source: "USPSTF Grade B",
+      },
+      {
+        id: "eye-exam",
+        name: "Diabetic Eye Exam",
+        icon: "👁️",
+        category: "Diabetes Care",
+        interval: "Every 12 months",
+        intervalMonths: 12,
+        lastCompleted: "2024-01-08",
+        description: "Check for diabetic retinopathy and vision changes",
+        personalized: "Annual requirement with diabetes",
+        duration: "30-45 min",
+        source: "ADA Guidelines",
+      },
+      {
+        id: "skin-check",
+        name: "Skin Cancer Screening",
+        icon: "🔍",
+        category: "Cancer Screening",
+        interval: "Every 12 months",
+        intervalMonths: 12,
+        lastCompleted: "2023-09-20",
+        description: "Full body exam for suspicious moles or lesions",
+        personalized: null,
+        duration: "15-20 min",
+        source: "AAD Recommendation",
+      },
+      {
+        id: "dental",
+        name: "Dental Cleaning & Exam",
+        icon: "🦷",
+        category: "Dental",
+        interval: "Every 6 months",
+        intervalMonths: 6,
+        lastCompleted: "2024-07-15",
+        description: "Professional cleaning and oral health assessment",
+        personalized: "More important with diabetes (gum disease risk)",
+        duration: "45-60 min",
+        source: "ADA Recommendation",
+      },
+      {
+        id: "kidney",
+        name: "Kidney Function Test",
+        icon: "🫘",
+        category: "Diabetes Care",
+        interval: "Every 12 months",
+        intervalMonths: 12,
+        lastCompleted: "2024-01-15",
+        description: "Check kidney health (eGFR and microalbumin)",
+        personalized: "Annual screening due to diabetes",
+        duration: "15 min",
+        source: "ADA Guidelines",
+      },
+      {
+        id: "colonoscopy",
+        name: "Colorectal Cancer Screening",
+        icon: "🔬",
+        category: "Cancer Screening",
+        interval: "Every 5 years",
+        intervalMonths: 60,
+        lastCompleted: "2021-06-15",
+        description: "Screen for colon cancer and precancerous polyps",
+        personalized: "Every 5 years due to family history (normally 10)",
+        duration: "2-3 hours",
+        source: "USPSTF Grade A",
+      },
+      {
+        id: "flu-shot",
+        name: "Flu Vaccination",
+        icon: "💉",
+        category: "Immunizations",
+        interval: "Every 12 months",
+        intervalMonths: 12,
+        lastCompleted: "2024-10-01",
+        description: "Annual influenza vaccine",
+        personalized: "Especially important with chronic conditions",
+        duration: "10 min",
+        source: "CDC/ACIP",
+      },
+      {
+        id: "liver",
+        name: "Liver Function Panel",
+        icon: "🧪",
+        category: "Metabolic Health",
+        interval: "Every 6 months",
+        intervalMonths: 6,
+        lastCompleted: "2024-12-01",
+        description: "Monitor liver enzymes for NAFLD",
+        personalized: "Tracking your fatty liver disease",
+        duration: "15 min",
+        source: "Gastroenterology Care",
+      },
+      {
+        id: "tetanus",
+        name: "Tdap Booster",
+        icon: "💪",
+        category: "Immunizations",
+        interval: "Every 10 years",
+        intervalMonths: 120,
+        lastCompleted: "2020-03-15",
+        description: "Tetanus, diphtheria, pertussis protection",
+        personalized: null,
+        duration: "10 min",
+        source: "CDC/ACIP",
+      },
+    ];
+
+    const getServiceStatus = (service) => {
+      const lastDate = new Date(service.lastCompleted);
+      const nextDue = new Date(lastDate);
+      nextDue.setMonth(nextDue.getMonth() + service.intervalMonths);
+
+      const daysUntilDue = Math.ceil((nextDue - TODAY) / (1000 * 60 * 60 * 24));
+
+      let status, statusColor;
+      if (daysUntilDue < 0) {
+        status = "Overdue";
+        statusColor = "#dc2626";
+      } else if (daysUntilDue <= 30) {
+        status = "Due Soon";
+        statusColor = "#f59e0b";
+      } else if (daysUntilDue <= 90) {
+        status = "Upcoming";
+        statusColor = BRAND_BLUE;
+      } else {
+        status = "On Track";
+        statusColor = "#10b981";
+      }
+
+      return { nextDue, daysUntilDue, status, statusColor };
+    };
+
+    // Compact Service Card (like the screenshot)
+    const ServiceCard = ({ service, status, onClick }) => {
+      return (
+        <div
+          onClick={onClick}
+          className="bg-white rounded-xl border border-gray-200 p-4 hover:shadow-md hover:border-gray-300 transition-all cursor-pointer"
+        >
+          {/* Top row: icon, name, status, category */}
+          <div className="flex items-start gap-3 mb-2">
+            <div className="w-10 h-10 rounded-lg bg-gray-50 flex items-center justify-center text-xl flex-shrink-0">
+              {service.icon}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-semibold text-gray-900 text-sm">{service.name}</h3>
+                <span className="text-xs font-medium" style={{ color: status.statusColor }}>
+                  {status.status}
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">{service.description}</p>
+            </div>
+            <span className="text-xs text-gray-400 flex-shrink-0">{service.category}</span>
+          </div>
+
+          {/* Bottom row: days info and duration */}
+          <div className="flex items-center gap-2 text-xs text-gray-400 ml-13 pl-13" style={{ marginLeft: '52px' }}>
+            <span>
+              {status.daysUntilDue < 0
+                ? `${Math.abs(status.daysUntilDue)} days overdue`
+                : `Due in ${status.daysUntilDue} days`
+              }
+            </span>
+            <span>·</span>
+            <span>{service.duration}</span>
+          </div>
+
+          {/* Personalized note */}
+          {service.personalized && (
+            <div className="mt-2 pt-2 border-t border-gray-100" style={{ marginLeft: '52px' }}>
+              <p className="text-xs flex items-start gap-1" style={{ color: BRAND_BLUE }}>
+                <span>✦</span>
+                {service.personalized}
+              </p>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // Enhanced Timeline Component
+    const Timeline = ({ services }) => {
+      const sortedServices = [...services]
+        .map(s => ({ ...s, status: getServiceStatus(s) }))
+        .sort((a, b) => a.status.nextDue - b.status.nextDue);
+
+      // Generate 18 months
+      const months = [];
+      for (let i = 0; i < 18; i++) {
+        const date = new Date(TODAY);
+        date.setMonth(date.getMonth() + i);
+        months.push({
+          label: date.toLocaleDateString('en-US', { month: 'short' }),
+          year: date.getFullYear(),
+          date,
+          isNow: i === 0,
+        });
+      }
+
+      // Position services on timeline
+      const getMonthPosition = (dueDate) => {
+        const monthsDiff = (dueDate.getFullYear() - TODAY.getFullYear()) * 12 + (dueDate.getMonth() - TODAY.getMonth());
+        return Math.max(0, Math.min(17, monthsDiff));
+      };
+
+      // Group services by approximate month
+      const servicesByMonth = {};
+      sortedServices.forEach(service => {
+        const monthIdx = getMonthPosition(service.status.nextDue);
+        if (!servicesByMonth[monthIdx]) servicesByMonth[monthIdx] = [];
+        servicesByMonth[monthIdx].push(service);
+      });
+
+      return (
+        <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-8">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">Your Wellness Timeline</h2>
+              <p className="text-sm text-gray-500">Upcoming preventive care over the next 18 months</p>
+            </div>
+            <div className="flex items-center gap-4 text-xs">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-red-500"></span> Overdue
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-500"></span> Due Soon
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full" style={{ background: BRAND_BLUE }}></span> Upcoming
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span> On Track
+              </span>
+            </div>
+          </div>
+
+          {/* Month headers */}
+          <div className="flex mb-2">
+            {months.map((m, i) => (
+              <div key={i} className="flex-1 text-center">
+                <span className={`text-xs ${m.isNow ? 'font-bold' : 'text-gray-400'}`} style={{ color: m.isNow ? BRAND_BLUE : undefined }}>
+                  {m.label}
+                </span>
+                {(i === 0 || m.label === 'Jan') && (
+                  <span className="block text-[10px] text-gray-300">{m.year}</span>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Timeline track */}
+          <div className="relative h-2 bg-gray-100 rounded-full mb-4">
+            {/* Now marker */}
+            <div
+              className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full border-2 border-white shadow-md z-10"
+              style={{ background: BRAND_BLUE, left: '0%' }}
+            />
+            {/* Service markers on track */}
+            {sortedServices.slice(0, 12).map((service, i) => {
+              const pos = getMonthPosition(service.status.nextDue);
+              const leftPercent = (pos / 17) * 100;
+              return (
+                <div
+                  key={service.id}
+                  className="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full"
+                  style={{
+                    background: service.status.statusColor,
+                    left: `${leftPercent}%`,
+                    marginLeft: '-4px',
+                  }}
+                  title={service.name}
+                />
+              );
+            })}
+          </div>
+
+          {/* Service items below timeline */}
+          <div className="grid grid-cols-6 gap-2 mt-6">
+            {months.slice(0, 6).map((month, monthIdx) => {
+              const servicesInMonth = servicesByMonth[monthIdx] || [];
+              return (
+                <div key={monthIdx} className="space-y-1.5">
+                  {servicesInMonth.slice(0, 3).map((service, i) => (
+                    <div
+                      key={service.id}
+                      className="flex items-center gap-1.5 p-2 rounded-lg text-xs slide-in"
+                      style={{
+                        background: `${service.status.statusColor}10`,
+                        animationDelay: `${(monthIdx * 3 + i) * 0.05}s`,
+                        opacity: 0,
+                      }}
+                    >
+                      <span>{service.icon}</span>
+                      <span className="truncate font-medium text-gray-700">{service.name.split(' ')[0]}</span>
+                    </div>
+                  ))}
+                  {servicesInMonth.length > 3 && (
+                    <div className="text-[10px] text-gray-400 text-center">
+                      +{servicesInMonth.length - 3} more
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    };
+
+    // Quick Stats Bar
+    const QuickStats = ({ services }) => {
+      const statuses = services.map(s => getServiceStatus(s));
+      const overdue = statuses.filter(s => s.status === "Overdue").length;
+      const dueSoon = statuses.filter(s => s.status === "Due Soon").length;
+      const upcoming = statuses.filter(s => s.status === "Upcoming").length;
+      const onTrack = statuses.filter(s => s.status === "On Track").length;
+
+      return (
+        <div className="grid grid-cols-4 gap-4 mb-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center">
+              <span className="text-red-600 font-bold">{overdue}</span>
+            </div>
+            <div>
+              <p className="text-xs text-gray-400">Overdue</p>
+              <p className="text-sm font-semibold text-gray-900">Need attention</p>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-amber-50 flex items-center justify-center">
+              <span className="text-amber-600 font-bold">{dueSoon}</span>
+            </div>
+            <div>
+              <p className="text-xs text-gray-400">Due Soon</p>
+              <p className="text-sm font-semibold text-gray-900">This month</p>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: 'rgba(9, 97, 228, 0.1)' }}>
+              <span className="font-bold" style={{ color: BRAND_BLUE }}>{upcoming}</span>
+            </div>
+            <div>
+              <p className="text-xs text-gray-400">Upcoming</p>
+              <p className="text-sm font-semibold text-gray-900">Next 3 months</p>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center">
+              <span className="text-emerald-600 font-bold">{onTrack}</span>
+            </div>
+            <div>
+              <p className="text-xs text-gray-400">On Track</p>
+              <p className="text-sm font-semibold text-gray-900">Up to date</p>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Category Filter
+    const CategoryFilter = ({ categories, selected, onSelect }) => (
+      <div className="flex gap-2 flex-wrap">
+        {categories.map(cat => (
+          <button
+            key={cat}
+            onClick={() => onSelect(cat)}
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+              selected === cat
+                ? 'text-white'
+                : 'text-gray-600 bg-white border border-gray-200 hover:bg-gray-50'
+            }`}
+            style={{ background: selected === cat ? BRAND_BLUE : undefined }}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+    );
+
+    // Main App
+    const App = () => {
+      const [selectedCategory, setSelectedCategory] = useState("All");
+
+      const categories = ["All", "Overdue", "Upcoming", "Heart Health", "Cancer Screening", "Diabetes Care"];
+
+      const filteredServices = useMemo(() => {
+        if (selectedCategory === "All") return wellnessServices;
+        if (selectedCategory === "Overdue") {
+          return wellnessServices.filter(s => getServiceStatus(s).status === "Overdue");
+        }
+        if (selectedCategory === "Upcoming") {
+          return wellnessServices.filter(s => {
+            const status = getServiceStatus(s).status;
+            return status === "Upcoming" || status === "Due Soon";
+          });
+        }
+        return wellnessServices.filter(s => s.category === selectedCategory);
+      }, [selectedCategory]);
+
+      const sortedServices = [...filteredServices].sort((a, b) => {
+        const statusA = getServiceStatus(a);
+        const statusB = getServiceStatus(b);
+        return statusA.daysUntilDue - statusB.daysUntilDue;
+      });
+
+      return (
+        <div className="min-h-screen">
+          {/* Header */}
+          <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
+            <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <svg width="28" height="28" viewBox="0 0 82 82" fill="none">
+                  <rect fill="#fff" fillOpacity=".88" height="72" rx="10.8" width="72" x="4" y="3"/>
+                  <g fill={BRAND_BLUE}>
+                    <path d="m29.2158 39.0002c5.9566 0 10.7854-4.8287 10.7854-10.7854 0 5.9567 4.8288 10.7854 10.7853 10.7854-5.9565 0-10.7853 4.8287-10.7853 10.7854 0-5.9567-4.8288-10.7854-10.7854-10.7854z"/>
+                    <path clipRule="evenodd" d="m40.0012 55.5807c9.1571 0 16.5805-7.4234 16.5805-16.5805 0-9.1572-7.4234-16.5805-16.5805-16.5805-9.1572 0-16.5805 7.4233-16.5805 16.5805 0 9.1571 7.4233 16.5805 16.5805 16.5805zm0 3.2195c10.9352 0 19.8-8.8648 19.8-19.8s-8.8648-19.8-19.8-19.8c-10.9353 0-19.8 8.8648-19.8 19.8s8.8647 19.8 19.8 19.8z" fillRule="evenodd"/>
+                  </g>
+                </svg>
+                <span className="text-lg font-bold" style={{ color: BRAND_BLUE }}>doctronic</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-gray-600">{patient.name}</span>
+                <div className="w-8 h-8 rounded-full" style={{ background: BRAND_BLUE }}></div>
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-6xl mx-auto px-6 py-8">
+            {/* Title */}
+            <div className="mb-6 fade-in-up">
+              <h1 className="text-2xl font-bold text-gray-900 mb-1">Proactive Wellness Schedule</h1>
+              <p className="text-gray-500 text-sm">
+                Your personalized preventive care timeline based on USPSTF guidelines and your health profile.
+              </p>
+            </div>
+
+            {/* Quick Stats */}
+            <QuickStats services={wellnessServices} />
+
+            {/* Timeline (Emphasized) */}
+            <Timeline services={wellnessServices} />
+
+            {/* Services Section */}
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-gray-900">All Services</h2>
+              <CategoryFilter
+                categories={categories}
+                selected={selectedCategory}
+                onSelect={setSelectedCategory}
+              />
+            </div>
+
+            {/* Service Cards Grid - Compact */}
+            <div className="grid grid-cols-2 gap-3">
+              {sortedServices.map((service, i) => (
+                <div key={service.id} className="fade-in-up" style={{ animationDelay: `${i * 0.03}s`, opacity: 0 }}>
+                  <ServiceCard
+                    service={service}
+                    status={getServiceStatus(service)}
+                    onClick={() => {}}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Footer */}
+            <div className="mt-8 p-4 bg-white rounded-xl border border-gray-200">
+              <p className="text-xs text-gray-400 text-center">
+                Recommendations based on <strong>US Preventive Services Task Force (USPSTF)</strong> Grade A & B guidelines
+                and your personal health profile. Always consult with your healthcare provider.
+              </p>
+            </div>
+          </main>
+        </div>
+      );
+    };
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>

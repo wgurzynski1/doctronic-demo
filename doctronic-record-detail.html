@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doctronic - Medical Record Detail</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background: #f5f5f0; }
+    .fade-in { animation: fadeIn 0.5s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .slide-up { animation: slideUp 0.4s ease-out; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Doctronic Logo
+    const DoctronicLogo = ({ size = 32 }) => (
+      <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
+        <circle cx="50" cy="50" r="48" fill="#0961e4"/>
+        <path d="M50 15 L53 47 L85 50 L53 53 L50 85 L47 53 L15 50 L47 47 Z" fill="white"/>
+      </svg>
+    );
+
+    // The actual medical record
+    const medicalRecord = {
+      type: "Clinical Notes",
+      title: "MRI Lumbar Spine - Radiology Report",
+      provider: "Dr. Michael Torres",
+      specialty: "Orthopedic Surgery",
+      facility: "Regional Spine Center",
+      date: "November 3, 2025",
+      orderingPhysician: "Dr. Sarah Chen, MD",
+
+      // AI-generated summary
+      aiSummary: {
+        plainEnglish: "Your MRI shows a herniated disc at the L4-L5 level (lower back) that is pressing on a nerve. This is likely what's causing your leg pain. The good news is that there are no signs of serious problems like fractures, tumors, or infection. The other discs in your spine show normal age-related changes but nothing concerning.",
+        keyFindings: [
+          {
+            finding: "L4-L5 disc herniation",
+            meaning: "The cushion between your 4th and 5th lumbar vertebrae has bulged out",
+            severity: "moderate",
+            icon: "🔴"
+          },
+          {
+            finding: "Left foraminal stenosis",
+            meaning: "The opening where the nerve exits your spine is narrowed on the left side",
+            severity: "moderate",
+            icon: "🟠"
+          },
+          {
+            finding: "Mild disc desiccation at L3-L4, L5-S1",
+            meaning: "Some normal age-related drying of nearby discs",
+            severity: "mild",
+            icon: "🟡"
+          },
+          {
+            finding: "No fracture, tumor, or infection",
+            meaning: "Serious conditions have been ruled out",
+            severity: "good",
+            icon: "🟢"
+          }
+        ],
+        nextSteps: [
+          {
+            step: "Physical therapy referral",
+            detail: "Dr. Torres recommends starting with 6 weeks of structured physical therapy focusing on core stabilization",
+            priority: "primary"
+          },
+          {
+            step: "Consider epidural steroid injection",
+            detail: "If physical therapy doesn't provide enough relief, an injection may help reduce inflammation around the nerve",
+            priority: "secondary"
+          },
+          {
+            step: "Follow-up appointment",
+            detail: "Return in 6-8 weeks to reassess progress and discuss next steps",
+            priority: "scheduled"
+          }
+        ]
+      },
+
+      // Original clinical notes
+      clinicalNotes: `LUMBAR SPINE MRI WITHOUT CONTRAST
+
+CLINICAL INDICATION: Low back pain with left lower extremity radiculopathy. Rule out disc herniation.
+
+TECHNIQUE: Multiplanar, multisequence MRI of the lumbar spine was performed without intravenous contrast on a 3.0 Tesla magnet. Sequences include sagittal T1, sagittal T2, sagittal STIR, axial T1, and axial T2 weighted images.
+
+COMPARISON: None available.
+
+FINDINGS:
+
+VERTEBRAL BODIES AND ALIGNMENT:
+Normal lumbar lordosis is maintained. Vertebral body heights are preserved. No compression fractures identified. No concerning marrow signal abnormality to suggest malignancy or infection. Mild Modic type 1 endplate changes at L4-L5.
+
+INTERVERTEBRAL DISCS:
+L1-L2: No significant disc bulge or herniation. Mild disc desiccation.
+L2-L3: No significant disc bulge or herniation. Mild disc desiccation.
+L3-L4: Mild diffuse disc bulge without significant central canal or foraminal stenosis. Moderate disc desiccation.
+L4-L5: Left paracentral disc extrusion measuring approximately 6mm (AP) x 8mm (transverse) with inferior migration. The extruded disc material extends into the left lateral recess and left neural foramen, causing moderate left foraminal stenosis and mass effect on the left L5 nerve root. Central canal is patent. Moderate disc desiccation with loss of T2 signal intensity.
+L5-S1: Mild diffuse disc bulge without significant central canal or foraminal stenosis. Moderate disc desiccation.
+
+CONUS MEDULLARIS: Normal in position, terminating at the L1 level. No abnormal signal.
+
+PARASPINAL SOFT TISSUES: No significant abnormality.
+
+IMPRESSION:
+1. Left paracentral disc extrusion at L4-L5 with inferior migration, causing moderate left foraminal stenosis and mass effect on the left L5 nerve root. This correlates with the patient's clinical presentation of left lower extremity radiculopathy.
+2. Multilevel mild degenerative disc disease, most notable at L4-L5.
+3. No evidence of fracture, infection, or malignancy.
+
+RECOMMENDATIONS:
+Correlation with clinical symptoms recommended. Consider conservative management with physical therapy. If symptoms persist or worsen, epidural steroid injection or surgical consultation may be warranted.
+
+Electronically signed by:
+James Patterson, MD
+Board Certified Radiologist
+Regional Spine Center`,
+
+      doctorNotes: `ORTHOPEDIC SURGERY CONSULTATION NOTE
+
+Patient: [REDACTED]
+DOB: [REDACTED]
+Date of Service: November 3, 2025
+Referring Physician: Dr. Sarah Chen, MD
+
+CHIEF COMPLAINT: Persistent lower back pain with left leg radiculopathy x 8 months
+
+HISTORY OF PRESENT ILLNESS:
+47-year-old male presents for evaluation of chronic low back pain radiating to the left lower extremity. Pain began approximately 8 months ago without specific inciting event. Patient describes pain as "shooting" down the posterior left thigh to the calf, rated 6/10 at baseline, worsening to 8/10 with prolonged sitting or standing. Associated with intermittent numbness in the left lateral foot. Symptoms partially relieved with position changes and ibuprofen. Patient works as a software engineer with predominantly sedentary occupation.
+
+Prior treatments: OTC NSAIDs with minimal relief, no formal physical therapy to date.
+
+PHYSICAL EXAMINATION:
+- Gait: Antalgic, favoring left side
+- Lumbar ROM: Flexion limited to 60 degrees due to pain, extension 10 degrees
+- Straight leg raise: Positive on left at 45 degrees, negative on right
+- Motor: 5/5 bilateral lower extremities, except 4+/5 left EHL
+- Sensory: Decreased sensation left L5 dermatome
+- Reflexes: 2+ bilateral patella and Achilles
+
+IMAGING REVIEW:
+MRI lumbar spine (today) reviewed and discussed with patient. Demonstrates left paracentral disc extrusion at L4-L5 with foraminal stenosis and L5 nerve root compression, consistent with clinical findings.
+
+ASSESSMENT:
+1. L4-L5 disc herniation with left L5 radiculopathy
+2. Lumbar degenerative disc disease
+
+PLAN:
+1. Physical therapy referral - McKenzie method, core stabilization program, 2-3x/week for 6 weeks
+2. Continue NSAIDs as needed for pain management
+3. Activity modification - ergonomic workstation assessment recommended
+4. If no significant improvement after 6 weeks of PT, will consider:
+   a. Transforaminal epidural steroid injection at L4-L5
+   b. EMG/NCS if diagnostic clarification needed
+5. Surgical intervention (microdiscectomy) reserved for failure of conservative management or development of progressive neurological deficit
+6. Return to clinic in 6-8 weeks for reassessment
+7. Patient to call immediately if develops bowel/bladder dysfunction, progressive weakness, or saddle anesthesia (red flags discussed)
+
+Patient verbalized understanding of diagnosis and treatment plan. All questions answered.
+
+Electronically signed by:
+Michael Torres, MD
+Board Certified Orthopedic Surgery
+Fellowship trained in Spine Surgery`
+    };
+
+    // Main App
+    const App = () => {
+      const [activeSection, setActiveSection] = useState('summary');
+      const [isLoading, setIsLoading] = useState(true);
+
+      useEffect(() => {
+        const timer = setTimeout(() => setIsLoading(false), 1500);
+        return () => clearTimeout(timer);
+      }, []);
+
+      if (isLoading) {
+        return (
+          <div className="min-h-screen flex items-center justify-center">
+            <div className="text-center">
+              <DoctronicLogo size={48} />
+              <p className="mt-4 text-gray-500">Analyzing medical record...</p>
+              <div className="mt-3 flex justify-center gap-1">
+                <div className="w-2 h-2 bg-blue-500 rounded-full pulse" style={{ animationDelay: '0ms' }}></div>
+                <div className="w-2 h-2 bg-blue-500 rounded-full pulse" style={{ animationDelay: '200ms' }}></div>
+                <div className="w-2 h-2 bg-blue-500 rounded-full pulse" style={{ animationDelay: '400ms' }}></div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="min-h-screen pb-8">
+          {/* Header */}
+          <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
+            <div className="max-w-4xl mx-auto px-4 py-4">
+              <div className="flex items-center gap-3">
+                <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                  <svg className="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">🩻</span>
+                    <h1 className="text-lg font-bold text-gray-900">{medicalRecord.title}</h1>
+                  </div>
+                  <p className="text-sm text-gray-500">{medicalRecord.date} • {medicalRecord.facility}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Section Tabs */}
+            <div className="max-w-4xl mx-auto px-4">
+              <div className="flex gap-1">
+                {[
+                  { id: 'summary', label: 'AI Summary' },
+                  { id: 'radiology', label: 'Radiology Report' },
+                  { id: 'doctor', label: "Doctor's Notes" }
+                ].map(tab => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveSection(tab.id)}
+                    className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors ${
+                      activeSection === tab.id
+                        ? 'bg-gray-100 text-blue-600'
+                        : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-4xl mx-auto px-4 pt-6">
+            {/* AI Summary Section */}
+            {activeSection === 'summary' && (
+              <div className="space-y-6 fade-in">
+                {/* Plain English Overview */}
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-100 p-6">
+                  <div className="flex items-start gap-4">
+                    <DoctronicLogo size={40} />
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <h2 className="font-bold text-gray-900 text-lg">Plain English Summary</h2>
+                        <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-medium rounded-full">AI Generated</span>
+                      </div>
+                      <p className="text-gray-700 leading-relaxed">{medicalRecord.aiSummary.plainEnglish}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Key Findings */}
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-4">What the MRI Found</h3>
+                  <div className="grid gap-3">
+                    {medicalRecord.aiSummary.keyFindings.map((item, index) => (
+                      <div
+                        key={index}
+                        className="bg-white rounded-xl border border-gray-200 p-4 slide-up"
+                        style={{ animationDelay: `${index * 100}ms` }}
+                      >
+                        <div className="flex items-start gap-3">
+                          <span className="text-xl">{item.icon}</span>
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between">
+                              <h4 className="font-medium text-gray-900">{item.finding}</h4>
+                              <span className={`text-xs px-2 py-0.5 rounded-full ${
+                                item.severity === 'good' ? 'bg-green-100 text-green-700' :
+                                item.severity === 'mild' ? 'bg-yellow-100 text-yellow-700' :
+                                item.severity === 'moderate' ? 'bg-orange-100 text-orange-700' :
+                                'bg-red-100 text-red-700'
+                              }`}>
+                                {item.severity}
+                              </span>
+                            </div>
+                            <p className="text-sm text-gray-600 mt-1">{item.meaning}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Next Steps */}
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-4">Next Steps from Your Doctor</h3>
+                  <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                    {medicalRecord.aiSummary.nextSteps.map((item, index) => (
+                      <div
+                        key={index}
+                        className={`p-4 flex items-start gap-4 ${
+                          index !== medicalRecord.aiSummary.nextSteps.length - 1 ? 'border-b border-gray-100' : ''
+                        }`}
+                      >
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                          item.priority === 'primary' ? 'bg-blue-100 text-blue-600' :
+                          item.priority === 'secondary' ? 'bg-gray-100 text-gray-600' :
+                          'bg-green-100 text-green-600'
+                        }`}>
+                          {item.priority === 'primary' ? '1' : item.priority === 'secondary' ? '2' : '📅'}
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-gray-900">{item.step}</h4>
+                          <p className="text-sm text-gray-600 mt-1">{item.detail}</p>
+                        </div>
+                        {item.priority === 'primary' && (
+                          <span className="px-2 py-1 bg-blue-50 text-blue-600 text-xs font-medium rounded-full whitespace-nowrap">
+                            Recommended first
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Disclaimer */}
+                <div className="p-4 bg-gray-50 rounded-xl border border-gray-200">
+                  <div className="flex items-start gap-3">
+                    <span className="text-gray-400">ℹ️</span>
+                    <p className="text-xs text-gray-500">
+                      This AI summary is designed to help you understand your medical records in plain language.
+                      It does not replace professional medical advice. Always discuss your results and treatment
+                      options with your healthcare provider.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Radiology Report Section */}
+            {activeSection === 'radiology' && (
+              <div className="fade-in">
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                  <div className="p-4 bg-gray-50 border-b border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="font-semibold text-gray-900">Official Radiology Report</h3>
+                        <p className="text-sm text-gray-500">James Patterson, MD - Board Certified Radiologist</p>
+                      </div>
+                      <span className="text-xs text-gray-400">Original document</span>
+                    </div>
+                  </div>
+                  <div className="p-6">
+                    <pre className="whitespace-pre-wrap text-sm text-gray-700 font-mono leading-relaxed">
+                      {medicalRecord.clinicalNotes}
+                    </pre>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Doctor's Notes Section */}
+            {activeSection === 'doctor' && (
+              <div className="fade-in">
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                  <div className="p-4 bg-gray-50 border-b border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-lg">
+                          🦴
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-gray-900">{medicalRecord.provider}</h3>
+                          <p className="text-sm text-gray-500">{medicalRecord.specialty} • {medicalRecord.facility}</p>
+                        </div>
+                      </div>
+                      <span className="text-xs text-gray-400">Consultation note</span>
+                    </div>
+                  </div>
+                  <div className="p-6">
+                    <pre className="whitespace-pre-wrap text-sm text-gray-700 font-mono leading-relaxed">
+                      {medicalRecord.doctorNotes}
+                    </pre>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>

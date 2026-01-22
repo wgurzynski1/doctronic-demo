@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doctronic - Health Trends</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f0;
+      min-height: 100vh;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes countUp {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in-up { animation: fadeInUp 0.5s ease-out forwards; }
+    .count-up { animation: countUp 0.3s ease-out forwards; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const BRAND_BLUE = '#0961e4';
+
+    const patient = {
+      name: "Alex Morgan",
+      age: 47,
+    };
+
+    // Health metrics with historical data
+    const healthMetrics = [
+      {
+        id: "a1c",
+        name: "Hemoglobin A1C",
+        category: "Diabetes",
+        unit: "%",
+        target: { value: 7.0, comparison: "below" },
+        current: 7.8,
+        history: [
+          { date: "2023-01", value: 8.9 },
+          { date: "2023-04", value: 8.5 },
+          { date: "2023-07", value: 8.2 },
+          { date: "2023-10", value: 7.9 },
+          { date: "2024-01", value: 7.6 },
+          { date: "2024-04", value: 7.4 },
+          { date: "2024-07", value: 7.5 },
+          { date: "2024-10", value: 7.8 },
+        ],
+        trend: "slight-increase",
+        insight: {
+          type: "watch",
+          title: "A1C trending up slightly",
+          detail: "Your A1C has increased from 7.4% to 7.8% over the past 6 months. While still improved from last year, this reversal is worth discussing with Dr. Chen.",
+          suggestion: "Consider reviewing recent diet changes or medication timing",
+        },
+      },
+      {
+        id: "weight",
+        name: "Weight",
+        category: "Metabolic",
+        unit: "lbs",
+        target: { value: 185, comparison: "below" },
+        current: 198,
+        history: [
+          { date: "2023-01", value: 218 },
+          { date: "2023-04", value: 214 },
+          { date: "2023-07", value: 210 },
+          { date: "2023-10", value: 206 },
+          { date: "2024-01", value: 203 },
+          { date: "2024-04", value: 201 },
+          { date: "2024-07", value: 199 },
+          { date: "2024-10", value: 198 },
+        ],
+        trend: "improving",
+        insight: {
+          type: "positive",
+          title: "20 lbs lost this year!",
+          detail: "Steady, consistent weight loss over 24 months. You've lost 20 lbs since January 2023 — that's significant progress.",
+          suggestion: "Keep up the current approach — it's working",
+        },
+      },
+      {
+        id: "bp-systolic",
+        name: "Blood Pressure (Systolic)",
+        category: "Cardiovascular",
+        unit: "mmHg",
+        target: { value: 130, comparison: "below" },
+        current: 128,
+        history: [
+          { date: "2023-01", value: 142 },
+          { date: "2023-04", value: 138 },
+          { date: "2023-07", value: 136 },
+          { date: "2023-10", value: 134 },
+          { date: "2024-01", value: 132 },
+          { date: "2024-04", value: 130 },
+          { date: "2024-07", value: 129 },
+          { date: "2024-10", value: 128 },
+        ],
+        trend: "improving",
+        insight: {
+          type: "positive",
+          title: "Blood pressure now in target range",
+          detail: "Your systolic BP has dropped from 142 to 128 mmHg — now within the healthy range. Lisinopril + lifestyle changes are working.",
+          suggestion: "Continue current medication and habits",
+        },
+      },
+      {
+        id: "ldl",
+        name: "LDL Cholesterol",
+        category: "Cardiovascular",
+        unit: "mg/dL",
+        target: { value: 100, comparison: "below" },
+        current: 118,
+        history: [
+          { date: "2023-01", value: 142 },
+          { date: "2023-07", value: 134 },
+          { date: "2024-01", value: 126 },
+          { date: "2024-07", value: 118 },
+        ],
+        trend: "improving",
+        insight: {
+          type: "positive",
+          title: "LDL down 17% this year",
+          detail: "Cholesterol continues to improve. Atorvastatin is effective, and your dietary changes are contributing.",
+          suggestion: "Next check may show you reaching target",
+        },
+      },
+      {
+        id: "alt",
+        name: "ALT (Liver Enzyme)",
+        category: "Metabolic",
+        unit: "U/L",
+        target: { value: 40, comparison: "below" },
+        current: 48,
+        history: [
+          { date: "2023-01", value: 78 },
+          { date: "2023-04", value: 72 },
+          { date: "2023-07", value: 68 },
+          { date: "2023-10", value: 62 },
+          { date: "2024-01", value: 56 },
+          { date: "2024-04", value: 52 },
+          { date: "2024-07", value: 50 },
+          { date: "2024-10", value: 48 },
+        ],
+        trend: "improving",
+        insight: {
+          type: "positive",
+          title: "Liver enzymes nearly normalized",
+          detail: "ALT dropped from 78 to 48 U/L — a 38% improvement. Your fatty liver disease is responding well to weight loss.",
+          suggestion: "Close to target; continue current plan",
+        },
+      },
+      {
+        id: "egfr",
+        name: "eGFR (Kidney Function)",
+        category: "Kidney",
+        unit: "mL/min",
+        target: { value: 60, comparison: "above" },
+        current: 82,
+        history: [
+          { date: "2023-01", value: 88 },
+          { date: "2023-07", value: 86 },
+          { date: "2024-01", value: 84 },
+          { date: "2024-07", value: 82 },
+        ],
+        trend: "slight-decline",
+        insight: {
+          type: "watch",
+          title: "Kidney function declining slowly",
+          detail: "eGFR has dropped from 88 to 82 over 18 months. Still in normal range, but the downward trend is worth monitoring closely.",
+          suggestion: "Discuss with Dr. Chen at next diabetes visit",
+        },
+      },
+      {
+        id: "triglycerides",
+        name: "Triglycerides",
+        category: "Cardiovascular",
+        unit: "mg/dL",
+        target: { value: 150, comparison: "below" },
+        current: 168,
+        history: [
+          { date: "2023-01", value: 245 },
+          { date: "2023-07", value: 210 },
+          { date: "2024-01", value: 188 },
+          { date: "2024-07", value: 168 },
+        ],
+        trend: "improving",
+        insight: {
+          type: "positive",
+          title: "Triglycerides down 31%",
+          detail: "Significant improvement from 245 to 168 mg/dL. Approaching target range.",
+          suggestion: "Dietary changes having strong impact",
+        },
+      },
+      {
+        id: "vitamin-d",
+        name: "Vitamin D",
+        category: "Metabolic",
+        unit: "ng/mL",
+        target: { value: 30, comparison: "above" },
+        current: 24,
+        history: [
+          { date: "2023-01", value: 18 },
+          { date: "2023-07", value: 22 },
+          { date: "2024-01", value: 26 },
+          { date: "2024-07", value: 24 },
+        ],
+        trend: "stable",
+        insight: {
+          type: "watch",
+          title: "Vitamin D still below optimal",
+          detail: "Improved from 18 to 24 ng/mL but dipped slightly. Still below the recommended 30 ng/mL.",
+          suggestion: "May need to increase supplementation",
+        },
+      },
+    ];
+
+    // Sparkline component
+    const Sparkline = ({ data, trend, width = 120, height = 40 }) => {
+      const values = data.map(d => d.value);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const range = max - min || 1;
+
+      const points = values.map((v, i) => {
+        const x = (i / (values.length - 1)) * width;
+        const y = height - ((v - min) / range) * (height - 8) - 4;
+        return `${x},${y}`;
+      }).join(' ');
+
+      const trendColors = {
+        improving: '#10b981',
+        'slight-increase': '#f59e0b',
+        'slight-decline': '#f59e0b',
+        declining: '#ef4444',
+        stable: '#6b7280',
+      };
+
+      const color = trendColors[trend] || '#6b7280';
+
+      return (
+        <svg width={width} height={height} className="overflow-visible">
+          {/* Gradient fill */}
+          <defs>
+            <linearGradient id={`gradient-${trend}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity="0.2" />
+              <stop offset="100%" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {/* Area fill */}
+          <polygon
+            points={`0,${height} ${points} ${width},${height}`}
+            fill={`url(#gradient-${trend})`}
+          />
+          {/* Line */}
+          <polyline
+            points={points}
+            fill="none"
+            stroke={color}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          {/* End dot */}
+          <circle
+            cx={width}
+            cy={height - ((values[values.length - 1] - min) / range) * (height - 8) - 4}
+            r="4"
+            fill={color}
+          />
+        </svg>
+      );
+    };
+
+    // Trend badge
+    const TrendBadge = ({ trend }) => {
+      const config = {
+        improving: { label: "Improving", color: "#10b981", bg: "#ecfdf5", icon: "↑" },
+        'slight-increase': { label: "Slight Increase", color: "#f59e0b", bg: "#fffbeb", icon: "↗" },
+        'slight-decline': { label: "Slight Decline", color: "#f59e0b", bg: "#fffbeb", icon: "↘" },
+        declining: { label: "Declining", color: "#ef4444", bg: "#fef2f2", icon: "↓" },
+        stable: { label: "Stable", color: "#6b7280", bg: "#f3f4f6", icon: "→" },
+      };
+
+      const { label, color, bg, icon } = config[trend] || config.stable;
+
+      return (
+        <span
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
+          style={{ color, background: bg }}
+        >
+          <span>{icon}</span>
+          {label}
+        </span>
+      );
+    };
+
+    // Insight type badge
+    const InsightBadge = ({ type }) => {
+      const config = {
+        positive: { label: "Good News", color: "#10b981", bg: "#ecfdf5", icon: "✓" },
+        watch: { label: "Worth Watching", color: "#f59e0b", bg: "#fffbeb", icon: "!" },
+        concern: { label: "Needs Attention", color: "#ef4444", bg: "#fef2f2", icon: "!" },
+      };
+
+      const { label, color, bg, icon } = config[type] || config.watch;
+
+      return (
+        <span
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
+          style={{ color, background: bg }}
+        >
+          {label}
+        </span>
+      );
+    };
+
+    // Metric card
+    const MetricCard = ({ metric, onClick }) => {
+      const isAboveTarget = metric.target.comparison === "below"
+        ? metric.current > metric.target.value
+        : metric.current < metric.target.value;
+
+      return (
+        <div
+          onClick={onClick}
+          className="bg-white rounded-xl border border-gray-200 p-4 hover:shadow-md hover:border-gray-300 transition-all cursor-pointer"
+        >
+          {/* Header */}
+          <div className="flex items-start justify-between mb-3">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="font-semibold text-gray-900 text-sm">{metric.name}</h3>
+                <TrendBadge trend={metric.trend} />
+              </div>
+              <span className="text-xs text-gray-400">{metric.category}</span>
+            </div>
+            <div className="text-right">
+              <div className="text-2xl font-bold text-gray-900">{metric.current}</div>
+              <div className="text-xs text-gray-400">{metric.unit}</div>
+            </div>
+          </div>
+
+          {/* Sparkline */}
+          <div className="mb-3">
+            <Sparkline data={metric.history} trend={metric.trend} width={200} height={50} />
+          </div>
+
+          {/* Target comparison */}
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-gray-400">
+              Target: {metric.target.comparison === "below" ? "<" : ">"} {metric.target.value} {metric.unit}
+            </span>
+            <span className={isAboveTarget ? "text-amber-600" : "text-emerald-600"}>
+              {isAboveTarget ? "Above target" : "At target"}
+            </span>
+          </div>
+
+          {/* Insight preview */}
+          {metric.insight && (
+            <div className="mt-3 pt-3 border-t border-gray-100">
+              <div className="flex items-start gap-2">
+                <InsightBadge type={metric.insight.type} />
+                <span className="text-xs text-gray-600 line-clamp-1">{metric.insight.title}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // Detailed metric modal
+    const MetricDetail = ({ metric, onClose }) => {
+      if (!metric) return null;
+
+      const isAboveTarget = metric.target.comparison === "below"
+        ? metric.current > metric.target.value
+        : metric.current < metric.target.value;
+
+      const firstValue = metric.history[0].value;
+      const changePercent = Math.round(((metric.current - firstValue) / firstValue) * 100);
+      const changeAbs = Math.abs(metric.current - firstValue).toFixed(1);
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.4)' }} onClick={onClose}>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden fade-in-up" onClick={e => e.stopPropagation()}>
+            {/* Header */}
+            <div className="p-5 border-b border-gray-100">
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <h2 className="text-xl font-bold text-gray-900">{metric.name}</h2>
+                    <TrendBadge trend={metric.trend} />
+                  </div>
+                  <span className="text-sm text-gray-500">{metric.category}</span>
+                </div>
+                <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+                  <svg className="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Current value */}
+            <div className="p-5 bg-gray-50">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-4xl font-bold text-gray-900">{metric.current}</div>
+                  <div className="text-sm text-gray-500">{metric.unit}</div>
+                </div>
+                <div className="text-right">
+                  <div className={`text-lg font-semibold ${changePercent < 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                    {changePercent > 0 ? '+' : ''}{changePercent}%
+                  </div>
+                  <div className="text-xs text-gray-400">vs. {metric.history[0].date}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Chart */}
+            <div className="p-5">
+              <h3 className="text-sm font-semibold text-gray-700 mb-3">History</h3>
+              <div className="h-32 flex items-end justify-between gap-2">
+                {metric.history.map((point, i) => {
+                  const min = Math.min(...metric.history.map(h => h.value));
+                  const max = Math.max(...metric.history.map(h => h.value));
+                  const range = max - min || 1;
+                  const heightPercent = ((point.value - min) / range) * 80 + 20;
+
+                  const isImproving = metric.trend === 'improving';
+                  const isLast = i === metric.history.length - 1;
+
+                  return (
+                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                      <span className="text-xs font-medium text-gray-700">{point.value}</span>
+                      <div
+                        className="w-full rounded-t-lg transition-all"
+                        style={{
+                          height: `${heightPercent}%`,
+                          background: isLast ? BRAND_BLUE : '#e5e7eb',
+                        }}
+                      />
+                      <span className="text-[10px] text-gray-400">{point.date.split('-')[1]}/{point.date.split('-')[0].slice(2)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Target */}
+            <div className="px-5 pb-3">
+              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                <span className="text-sm text-gray-600">Target</span>
+                <span className={`text-sm font-semibold ${isAboveTarget ? 'text-amber-600' : 'text-emerald-600'}`}>
+                  {metric.target.comparison === "below" ? "Below" : "Above"} {metric.target.value} {metric.unit}
+                  <span className="ml-2">{isAboveTarget ? '✗' : '✓'}</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Insight */}
+            {metric.insight && (
+              <div className="p-5 border-t border-gray-100">
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0" style={{
+                    background: metric.insight.type === 'positive' ? '#ecfdf5' : '#fffbeb',
+                    color: metric.insight.type === 'positive' ? '#10b981' : '#f59e0b',
+                  }}>
+                    <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M4 10c3 0 6-3 6-6 0 3 3 6 6 6-3 0-6 3-6 6 0-3-3-6-6-6z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <h4 className="font-semibold text-gray-900">{metric.insight.title}</h4>
+                      <InsightBadge type={metric.insight.type} />
+                    </div>
+                    <p className="text-sm text-gray-600 mb-2">{metric.insight.detail}</p>
+                    <p className="text-sm font-medium" style={{ color: BRAND_BLUE }}>
+                      💡 {metric.insight.suggestion}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    };
+
+    // Summary cards
+    const SummaryCards = ({ metrics }) => {
+      const improving = metrics.filter(m => m.trend === 'improving').length;
+      const watching = metrics.filter(m => m.trend === 'slight-increase' || m.trend === 'slight-decline').length;
+      const atTarget = metrics.filter(m => {
+        const isAbove = m.target.comparison === "below" ? m.current > m.target.value : m.current < m.target.value;
+        return !isAbove;
+      }).length;
+
+      return (
+        <div className="grid grid-cols-3 gap-4 mb-6">
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center">
+                <span className="text-emerald-600 text-lg">↑</span>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-gray-900">{improving}</div>
+                <div className="text-xs text-gray-500">Improving metrics</div>
+              </div>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-amber-50 flex items-center justify-center">
+                <span className="text-amber-600 text-lg">!</span>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-gray-900">{watching}</div>
+                <div className="text-xs text-gray-500">Worth watching</div>
+              </div>
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: 'rgba(9, 97, 228, 0.1)' }}>
+                <span style={{ color: BRAND_BLUE }} className="text-lg">✓</span>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-gray-900">{atTarget}</div>
+                <div className="text-xs text-gray-500">At target</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Key insights section
+    const KeyInsights = ({ metrics }) => {
+      const positiveInsights = metrics.filter(m => m.insight?.type === 'positive').slice(0, 2);
+      const watchInsights = metrics.filter(m => m.insight?.type === 'watch').slice(0, 2);
+
+      return (
+        <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+          <h2 className="text-lg font-bold text-gray-900 mb-4">Key Insights</h2>
+
+          <div className="grid grid-cols-2 gap-4">
+            {/* Good news */}
+            <div>
+              <h3 className="text-sm font-semibold text-emerald-600 mb-3 flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center text-xs">✓</span>
+                Good News
+              </h3>
+              <div className="space-y-3">
+                {positiveInsights.map(m => (
+                  <div key={m.id} className="p-3 bg-emerald-50 rounded-lg border border-emerald-100">
+                    <div className="font-medium text-gray-900 text-sm mb-1">{m.insight.title}</div>
+                    <div className="text-xs text-gray-600">{m.name}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Worth watching */}
+            <div>
+              <h3 className="text-sm font-semibold text-amber-600 mb-3 flex items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-amber-100 flex items-center justify-center text-xs">!</span>
+                Worth Watching
+              </h3>
+              <div className="space-y-3">
+                {watchInsights.map(m => (
+                  <div key={m.id} className="p-3 bg-amber-50 rounded-lg border border-amber-100">
+                    <div className="font-medium text-gray-900 text-sm mb-1">{m.insight.title}</div>
+                    <div className="text-xs text-gray-600">{m.name}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // Category filter
+    const CategoryFilter = ({ categories, selected, onSelect }) => (
+      <div className="flex gap-2">
+        {categories.map(cat => (
+          <button
+            key={cat}
+            onClick={() => onSelect(cat)}
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
+              selected === cat
+                ? 'text-white'
+                : 'text-gray-600 bg-white border border-gray-200 hover:bg-gray-50'
+            }`}
+            style={{ background: selected === cat ? BRAND_BLUE : undefined }}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+    );
+
+    // Main App
+    const App = () => {
+      const [selectedMetric, setSelectedMetric] = useState(null);
+      const [selectedCategory, setSelectedCategory] = useState("All");
+
+      const categories = ["All", "Cardiovascular", "Diabetes", "Metabolic", "Kidney"];
+
+      const filteredMetrics = selectedCategory === "All"
+        ? healthMetrics
+        : healthMetrics.filter(m => m.category === selectedCategory);
+
+      return (
+        <div className="min-h-screen">
+          {/* Header */}
+          <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
+            <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <svg width="28" height="28" viewBox="0 0 82 82" fill="none">
+                  <rect fill="#fff" fillOpacity=".88" height="72" rx="10.8" width="72" x="4" y="3"/>
+                  <g fill={BRAND_BLUE}>
+                    <path d="m29.2158 39.0002c5.9566 0 10.7854-4.8287 10.7854-10.7854 0 5.9567 4.8288 10.7854 10.7853 10.7854-5.9565 0-10.7853 4.8287-10.7853 10.7854 0-5.9567-4.8288-10.7854-10.7854-10.7854z"/>
+                    <path clipRule="evenodd" d="m40.0012 55.5807c9.1571 0 16.5805-7.4234 16.5805-16.5805 0-9.1572-7.4234-16.5805-16.5805-16.5805-9.1572 0-16.5805 7.4233-16.5805 16.5805 0 9.1571 7.4233 16.5805 16.5805 16.5805zm0 3.2195c10.9352 0 19.8-8.8648 19.8-19.8s-8.8648-19.8-19.8-19.8c-10.9353 0-19.8 8.8648-19.8 19.8s8.8647 19.8 19.8 19.8z" fillRule="evenodd"/>
+                  </g>
+                </svg>
+                <span className="text-lg font-bold" style={{ color: BRAND_BLUE }}>doctronic</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-gray-600">{patient.name}</span>
+                <div className="w-8 h-8 rounded-full" style={{ background: BRAND_BLUE }}></div>
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-6xl mx-auto px-6 py-8">
+            {/* Title */}
+            <div className="mb-6 fade-in-up">
+              <h1 className="text-2xl font-bold text-gray-900 mb-1">Health Trends</h1>
+              <p className="text-gray-500 text-sm">
+                Notable changes in your health metrics over time, surfaced by Doctronic AI.
+              </p>
+            </div>
+
+            {/* Summary */}
+            <SummaryCards metrics={healthMetrics} />
+
+            {/* Key Insights */}
+            <KeyInsights metrics={healthMetrics} />
+
+            {/* All Metrics */}
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-gray-900">All Metrics</h2>
+              <CategoryFilter
+                categories={categories}
+                selected={selectedCategory}
+                onSelect={setSelectedCategory}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              {filteredMetrics.map((metric, i) => (
+                <div key={metric.id} className="fade-in-up" style={{ animationDelay: `${i * 0.05}s`, opacity: 0 }}>
+                  <MetricCard
+                    metric={metric}
+                    onClick={() => setSelectedMetric(metric)}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Footer */}
+            <div className="mt-8 p-4 bg-white rounded-xl border border-gray-200">
+              <p className="text-xs text-gray-400 text-center">
+                Trends based on your lab results and vitals from the past 24 months.
+                Always discuss changes with your healthcare provider.
+              </p>
+            </div>
+          </main>
+
+          {/* Detail Modal */}
+          {selectedMetric && (
+            <MetricDetail
+              metric={selectedMetric}
+              onClose={() => setSelectedMetric(null)}
+            />
+          )}
+        </div>
+      );
+    };
+
+    ReactDOM.render(<App />, document.getElementById('root'));
+  </script>
+</body>
+</html>
